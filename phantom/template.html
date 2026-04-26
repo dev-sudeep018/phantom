@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>phantom · {{ report.repo_name|e }}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="phantom">
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #111418;
+    --panel-2: #161a1f;
+    --ink: #e7e9ec;
+    --dim: #7d8590;
+    --mute: #4a4f57;
+    --line: #1f242b;
+    --ghost: #b08bff;
+    --revert: #ff7a7a;
+    --churn: #ffb454;
+    --bedrock: #6cd1a3;
+    --link: #7ec3ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.55;
+    padding: 36px 28px 80px;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 22px; margin-bottom: 28px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h1 .dim { color: var(--dim); font-weight: 400; }
+  .lede { color: var(--dim); font-size: 13px; margin-top: 6px; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 18px;
+    color: var(--dim); font-size: 12px; margin-top: 16px;
+  }
+  .meta b { color: var(--ink); font-weight: 600; }
+  section { margin-top: 38px; }
+  section > h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--dim);
+    margin: 0 0 4px;
+    font-weight: 600;
+  }
+  section > p.note { margin: 0 0 18px; color: var(--mute); font-size: 12px; }
+  .empty {
+    color: var(--mute); font-style: italic; padding: 14px 0;
+  }
+  .ghost-list, .revert-list { display: flex; flex-direction: column; gap: 8px; }
+  .ghost, .revert {
+    display: grid;
+    grid-template-columns: 84px 90px 1fr 100px;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    align-items: baseline;
+  }
+  .ghost { border-left: 2px solid var(--ghost); }
+  .revert { border-left: 2px solid var(--revert); }
+  .sha { color: var(--dim); }
+  .age { color: var(--mute); font-size: 12px; }
+  .author { color: var(--dim); font-size: 12px; text-align: right; }
+  .subject { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .body { grid-column: 3 / span 1; color: var(--mute); font-size: 12px; white-space: pre-wrap; }
+  .ghost.detached .subject::after {
+    content: " · forked from main timeline";
+    color: var(--ghost); font-size: 11px;
+  }
+  .ghost.attached .subject::after {
+    content: " · branched off reachable parent";
+    color: var(--dim); font-size: 11px;
+  }
+  table.bars { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.bars td { padding: 4px 8px; vertical-align: middle; }
+  table.bars td.bar { color: var(--churn); font-family: inherit; white-space: nowrap; }
+  table.bedrock td.bar { color: var(--bedrock); }
+  table.bars td.count { color: var(--dim); width: 60px; text-align: right; }
+  table.bars td.path { color: var(--ink); }
+  table.bars tr:hover td { background: var(--panel-2); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 760px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .ghost, .revert { grid-template-columns: 70px 1fr; }
+    .author, .age { display: none; }
+  }
+  footer {
+    margin-top: 60px; padding-top: 18px; border-top: 1px solid var(--line);
+    color: var(--mute); font-size: 12px; display: flex; justify-content: space-between;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    margin-top: 14px; font-size: 12px; color: var(--dim);
+  }
+  .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: middle; }
+  .sw-ghost { background: var(--ghost); }
+  .sw-revert { background: var(--revert); }
+  .sw-churn { background: var(--churn); }
+  .sw-bedrock { background: var(--bedrock); }
+  .timeline {
+    margin-top: 18px; padding: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+  .timeline svg { display: block; }
+  .overflow { color: var(--mute); font-size: 12px; padding: 8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>phantom <span class="dim">· {{ report.repo_name|e }}</span></h1>
+  <div class="lede">The negative space of a git repository — what was almost built.</div>
+  <div class="meta">
+    <span>HEAD <b>{{ report.head_sha[:12] }}</b></span>
+    <span>{{ report.head_subject|e }}</span>
+    <span>· generated {{ report.generated_at|isoformat }}Z</span>
+  </div>
+  <div class="meta">
+    <span>reachable: <b>{{ report.total_reachable_commits }}</b></span>
+    <span>ghosts: <b style="color:var(--ghost)">{{ report.ghosts|length }}</b></span>
+    <span>reverts: <b style="color:var(--revert)">{{ report.reverts|length }}</b></span>
+    <span>active branches: <b>{{ report.branches_active }}</b></span>
+  </div>
+  <div class="legend">
+    <span><span class="swatch sw-ghost"></span>ghost — abandoned commit, no longer reachable from any ref</span>
+    <span><span class="swatch sw-revert"></span>revert — explicitly undone change</span>
+    <span><span class="swatch sw-churn"></span>churn — high-rewrite file (doubt)</span>
+    <span><span class="swatch sw-bedrock"></span>bedrock — long-quiet file (conviction)</span>
+  </div>
+</header>
+
+<section>
+  <h2>Ghost commits</h2>
+  <p class="note">Commits that exist in this repository's reflog but no branch or tag points to them anymore. Work that almost happened. The repo's negative.</p>
+  {% if ghost_visible %}
+    <div class="ghost-list">
+      {% for g in ghost_visible %}
+        <div class="ghost {% if g.parent_reachable %}attached{% else %}detached{% endif %}">
+          <span class="sha">{{ g.short_sha }}</span>
+          <span class="age">{{ g.date|age }}</span>
+          <span class="subject">{{ g.subject|e }}</span>
+          <span class="author">{{ g.author|e }}</span>
+          {% if g.body %}<div class="body">{{ g.body|e }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if ghost_overflow %}
+      <div class="overflow">… +{{ ghost_overflow }} more ghosts not shown</div>
+    {% endif %}
+  {% else %}
+    <div class="empty">No ghost commits found. Every byte of work is still on a branch.</div>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Reverts</h2>
+  <p class="note">Explicit reversals. The decision to undo is a kind of negative space — visible, but easily lost in a long log.</p>
+  {% if revert_visible %}
+    <div class="revert-list">
+      {% for r in revert_visible %}
+        <div class="revert">
+          <span class="sha">{{ r.short_sha }}</span>
+          <span class="age">{{ r.date|age }}</span>
+          <span class="subject">{{ r.subject|e }}</span>
+          <span class="author">{% if r.reverted_sha %}↶ {{ r.reverted_sha[:7] }}{% endif %}</span>
+          {% if r.reverted_subject %}<div class="body">undid: {{ r.reverted_subject|e }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if revert_overflow %}
+      <div class="overflow">… +{{ revert_overflow }} more reverts not shown</div>
+    {% endif %}
+  {% else %}
+    <div class="empty">No explicit reverts.</div>
+  {% endif %}
+</section>
+
+<div class="grid2">
+  <section>
+    <h2>Churn — doubt</h2>
+    <p class="note">Files rewritten over and over. Where the project keeps changing its mind.</p>
+    {% if report.churn %}
+    <table class="bars">
+      <tbody>
+        {% for f in report.churn %}
+          <tr>
+            <td class="count">{{ f.touch_count }}×</td>
+            <td class="bar">{{ f.touch_count|bar(max_churn) }}</td>
+            <td class="path">{{ f.path|e }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">No tracked files yet.</div>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Bedrock — conviction</h2>
+    <p class="note">Files long left alone. What the project no longer questions.</p>
+    {% if report.bedrock %}
+    <table class="bars bedrock">
+      <tbody>
+        {% for f in report.bedrock %}
+          <tr>
+            <td class="count">{{ f.days_since_touched }}d</td>
+            <td class="bar">{{ f.days_since_touched|bar(max_bedrock) }}</td>
+            <td class="path">{{ f.path|e }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <div class="empty">Not enough quiet yet.</div>
+    {% endif %}
+  </section>
+</div>
+
+<footer>
+  <span>phantom · render the negative space of a git repository</span>
+  <span><a href="https://github.com/dev-sudeep018/phantom">github.com/dev-sudeep018/phantom</a></span>
+</footer>
+</body>
+</html>
